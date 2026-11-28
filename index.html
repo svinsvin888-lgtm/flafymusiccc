@@ -1,0 +1,433 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Flafy Music</title>
+<style>
+  :root{
+    --bg:#0e0e12; --panel:#16161c; --line:#24242d; --text:#f2f2f5; --muted:#8b8b98;
+    --accent:#ff5c8a; --accent2:#ffb36b;
+  }
+  *{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
+  body{background:var(--bg);color:var(--text);font:15px/1.4 -apple-system,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;min-height:100vh;padding-bottom:130px}
+  header{position:sticky;top:0;z-index:5;background:rgba(14,14,18,.9);backdrop-filter:blur(12px);border-bottom:1px solid var(--line)}
+  .bar{max-width:760px;margin:0 auto;padding:14px 16px;display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+  .logo{font-weight:800;font-size:20px;letter-spacing:-.5px;background:linear-gradient(90deg,var(--accent),var(--accent2));-webkit-background-clip:text;background-clip:text;color:transparent;margin-right:auto}
+  input[type=search]{flex:1 1 180px;min-width:0;background:var(--panel);border:1px solid var(--line);color:var(--text);padding:9px 14px;border-radius:999px;outline:none}
+  input[type=search]:focus{border-color:var(--accent)}
+  .btn{background:var(--panel);border:1px solid var(--line);color:var(--text);padding:9px 14px;border-radius:999px;cursor:pointer;font-size:14px}
+  .btn:hover{border-color:var(--accent)}
+  main{max-width:760px;margin:0 auto;padding:8px 8px}
+  h2{font-size:13px;font-weight:600;color:var(--muted);text-transform:uppercase;letter-spacing:.08em;padding:16px 10px 6px}
+  .track{display:flex;align-items:center;gap:12px;padding:8px 10px;border-radius:12px;cursor:pointer}
+  .track:hover{background:var(--panel)}
+  .track.active{background:var(--panel)}
+  .track.active .t{color:var(--accent)}
+  .cover{width:44px;height:44px;border-radius:10px;flex:none;display:grid;place-items:center;font-weight:700;color:#fff;font-size:16px}
+  .info{min-width:0;flex:1}
+  .t{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-weight:600}
+  .a{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;color:var(--muted);font-size:13px}
+  .del{background:none;border:none;color:var(--muted);font-size:20px;cursor:pointer;padding:4px 8px}
+  .del:hover{color:var(--accent)}
+  .eq{display:none;gap:2px;align-items:flex-end;height:14px}
+  .track.active.playing .eq{display:flex}
+  .eq i{width:3px;background:var(--accent);animation:eq 0.9s infinite ease-in-out}
+  .eq i:nth-child(2){animation-delay:.2s}.eq i:nth-child(3){animation-delay:.4s}
+  @keyframes eq{0%,100%{height:3px}50%{height:14px}}
+  .empty{color:var(--muted);text-align:center;padding:40px 10px}
+
+  footer{position:fixed;left:0;right:0;bottom:0;background:rgba(22,22,28,.96);backdrop-filter:blur(14px);border-top:1px solid var(--line);z-index:10}
+  .player{max-width:760px;margin:0 auto;padding:10px 16px 14px}
+  .now{display:flex;align-items:center;gap:12px;margin-bottom:8px}
+  .now .cover{width:40px;height:40px;font-size:14px}
+  .seek{display:flex;align-items:center;gap:10px;font-size:12px;color:var(--muted);font-variant-numeric:tabular-nums}
+  input[type=range]{-webkit-appearance:none;appearance:none;height:4px;border-radius:4px;background:var(--line);outline:none;flex:1;cursor:pointer;
+    background-image:linear-gradient(var(--accent),var(--accent));background-repeat:no-repeat;background-size:var(--p,0%) 100%}
+  input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:12px;height:12px;border-radius:50%;background:#fff}
+  input[type=range]::-moz-range-thumb{width:12px;height:12px;border:none;border-radius:50%;background:#fff}
+  .ctrl{display:flex;align-items:center;justify-content:center;gap:10px;margin-top:6px}
+  .ic{background:none;border:none;color:var(--text);cursor:pointer;width:42px;height:42px;border-radius:50%;display:grid;place-items:center;font-size:18px}
+  .ic:hover{background:var(--line)}
+  .ic.on{color:var(--accent)}
+  .play{background:linear-gradient(135deg,var(--accent),var(--accent2));color:#fff;width:50px;height:50px;font-size:20px}
+  .play:hover{background:linear-gradient(135deg,var(--accent),var(--accent2));filter:brightness(1.1)}
+  .vol{display:flex;align-items:center;gap:6px;margin-left:8px;width:110px}
+  @media(max-width:520px){.vol{display:none}}
+  #ytbox{display:none;margin-bottom:8px;aspect-ratio:16/9;max-height:190px;margin-left:auto;margin-right:auto;border-radius:12px;overflow:hidden;background:#000}
+  #ytbox.show{display:block}
+  #ytbox.ym{aspect-ratio:auto;height:180px;max-height:none}
+  #ymf{width:100%;height:100%;border:none;display:none}
+  #ytbox iframe{width:100%;height:100%;display:block}
+  .sug .cover{font-size:14px}
+  .sug .a{color:var(--muted)}
+  .note{font-size:12px;color:var(--muted);padding:0 10px 6px}
+</style>
+</head>
+<body>
+<header>
+  <div class="bar">
+    <div class="logo">Flafy Music</div>
+    <input id="q" type="search" placeholder="Поиск…">
+    <button class="btn" id="add">＋ Моя музыка</button>
+    <button class="btn" id="addyt">＋ Ссылка</button>
+    <input id="file" type="file" accept="audio/*" multiple hidden>
+  </div>
+</header>
+
+<main id="list"></main>
+
+<footer>
+  <div class="player">
+    <div id="ytbox"><div id="ytp"></div><iframe id="ymf" allow="autoplay; clipboard-write; encrypted-media; fullscreen"></iframe></div>
+    <div class="now">
+      <div class="cover" id="ncover">♪</div>
+      <div class="info"><div class="t" id="nt">Ничего не играет</div><div class="a" id="na">Выбери трек</div></div>
+    </div>
+    <div class="seek">
+      <span id="cur">0:00</span>
+      <input type="range" id="seek" min="0" max="1000" value="0">
+      <span id="dur">0:00</span>
+    </div>
+    <div class="ctrl">
+      <button class="ic" id="shuf" title="Перемешать">⤮</button>
+      <button class="ic" id="prev" title="Назад">⏮</button>
+      <button class="ic play" id="pp" title="Играть">▶</button>
+      <button class="ic" id="next" title="Вперёд">⏭</button>
+      <button class="ic" id="rep" title="Повтор">⟳</button>
+      <div class="vol"><span>🔈</span><input type="range" id="vol" min="0" max="100" value="80"></div>
+    </div>
+  </div>
+</footer>
+
+<audio id="au" preload="metadata"></audio>
+
+<script>
+(function(){
+  const $ = s => document.querySelector(s);
+  const au = $('#au');
+
+  // ---------- Библиотека ----------
+  // Бесплатные демо-треки (SoundHelix, свободная лицензия) — чтобы плеер сразу работал.
+  const base = 'https://www.soundhelix.com/examples/mp3/SoundHelix-Song-';
+  const demo = Array.from({length:17}, (_,i) => ({
+    id:'sh'+(i+1), title:'Song '+(i+1), artist:'SoundHelix', src: base+(i+1)+'.mp3', local:false
+  }));
+  let mine = [];          // твои файлы (хранятся в браузере)
+  let yts = [];           // ссылки на YouTube
+  const sugs = [['Династия','madk1d & VILLIAN'],['Асфальт','Jakone & Kiliana'],['Жиганская','Jakone & Kiliana'],['Але Але','Jakone'],['АКА','Jakone']];
+  let queue = [];         // текущий отображаемый список
+  let idx = -1, shuffle = false, repeat = 0; // 0 off, 1 all, 2 one
+
+  // ---------- IndexedDB для своих файлов ----------
+  let db = null;
+  function openDB(){
+    return new Promise(res => {
+      try{
+        const r = indexedDB.open('flafy-music',1);
+        r.onupgradeneeded = () => r.result.createObjectStore('files',{keyPath:'id'});
+        r.onsuccess = () => { db = r.result; res(db); };
+        r.onerror = () => res(null);
+      }catch(e){ res(null); }
+    });
+  }
+  function dbAll(){
+    return new Promise(res => {
+      if(!db) return res([]);
+      try{
+        const q = db.transaction('files').objectStore('files').getAll();
+        q.onsuccess = () => res(q.result || []);
+        q.onerror = () => res([]);
+      }catch(e){ res([]); }
+    });
+  }
+  function dbPut(rec){ try{ if(db) db.transaction('files','readwrite').objectStore('files').put(rec); }catch(e){} }
+  function dbDel(id){ try{ if(db) db.transaction('files','readwrite').objectStore('files').delete(id); }catch(e){} }
+
+  function fromRec(r){
+    return { id:r.id, title:r.title, artist:r.artist, src:URL.createObjectURL(r.blob), local:true };
+  }
+
+  // ---------- Утилиты ----------
+  const fmt = t => { if(!isFinite(t)) return '0:00'; t=Math.floor(t); return Math.floor(t/60)+':'+String(t%60).padStart(2,'0'); };
+  function grad(str){
+    let h=0; for(const c of str) h=(h*31+c.charCodeAt(0))>>>0;
+    const a=h%360, b=(a+50)%360;
+    return `linear-gradient(135deg,hsl(${a} 70% 55%),hsl(${b} 70% 45%))`;
+  }
+  const esc = s => s.replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+  function setRange(el){ el.style.setProperty('--p', (el.value/el.max*100)+'%'); }
+
+  // ---------- Рендер ----------
+  function all(){ return [...yts, ...mine, ...demo]; }
+  function row(t, i){
+    return `<div class="track" data-i="${i}">
+      <div class="cover" style="background:${grad(t.title+t.artist)}">${esc(t.title[0]||'♪').toUpperCase()}</div>
+      <div class="info"><div class="t">${esc(t.title)}</div><div class="a">${esc(t.artist)}</div></div>
+      <div class="eq"><i></i><i></i><i></i></div>
+      ${(t.local||t.yt||t.ym)?`<button class="del" data-del="${t.id}" title="Удалить">×</button>`:''}
+    </div>`;
+  }
+  function render(){
+    const f = $('#q').value.trim().toLowerCase();
+    const list = all().filter(t => !f || (t.title+' '+t.artist).toLowerCase().includes(f));
+    queue = list;
+    const y = list.filter(t=>t.yt||t.ym), m = list.filter(t=>t.local), d = list.filter(t=>!t.local && !t.yt && !t.ym);
+    let html = '';
+    if(y.length) html += '<h2>Из интернета</h2>' + y.map(t=>row(t, list.indexOf(t))).join('');
+    if(m.length) html += '<h2>Моя музыка</h2>' + m.map(t=>row(t, list.indexOf(t))).join('');
+    if(!f){
+      html += '<h2>Популярное</h2><div class="note">Нажми на трек → найди клип на YouTube → скопируй ссылку → «＋ YouTube» — и он заиграет здесь.</div>';
+      html += sugs.map((s,k)=>`<div class="track sug" data-sug="${k}">
+        <div class="cover" style="background:${grad(s[0]+s[1])}">↗</div>
+        <div class="info"><div class="t">${esc(s[0])}</div><div class="a">${esc(s[1])} · найти на YouTube</div></div></div>`).join('');
+    }
+    if(d.length) html += '<h2>Бесплатные треки</h2>' + d.map(t=>row(t, list.indexOf(t))).join('');
+    if(!list.length && f) html = '<div class="empty">Ничего не найдено</div>';
+    $('#list').innerHTML = html;
+    markActive();
+  }
+  function curTrack(){ return queue[idx]; }
+  function markActive(){
+    const cur = window._curId;
+    document.querySelectorAll('.track').forEach(el=>{
+      const t = queue[+el.dataset.i];
+      el.classList.toggle('active', !!t && t.id===cur);
+      el.classList.toggle('playing', !!t && t.id===cur && (t.yt ? ytPlaying : t.ym ? false : !au.paused));
+    });
+  }
+
+  // ---------- Воспроизведение ----------
+  function play(i){
+    if(!queue.length) return;
+    idx = (i+queue.length)%queue.length;
+    const t = queue[idx];
+    window._curId = t.id;
+    if(t.yt){
+      au.pause(); au.removeAttribute('src');
+      showBox('yt');
+      ytPlay(t.yt);
+    } else if(t.ym){
+      ytStop(); au.pause(); au.removeAttribute('src');
+      showBox('ym', t.ym);
+      $('#pp').textContent = '▶';
+    } else {
+      ytStop();
+      showBox(null);
+      au.src = t.src;
+      au.play().catch(()=>{});
+    }
+    $('#nt').textContent = t.title;
+    $('#na').textContent = t.artist;
+    const c = $('#ncover'); c.style.background = grad(t.title+t.artist); c.textContent = (t.title[0]||'♪').toUpperCase();
+    document.title = t.title + ' — Flafy Music';
+    if('mediaSession' in navigator){
+      navigator.mediaSession.metadata = new MediaMetadata({title:t.title, artist:t.artist, album:'Flafy Music'});
+    }
+    markActive();
+  }
+  function nextIdx(dir){
+    if(shuffle && queue.length>1){
+      let r; do{ r = Math.floor(Math.random()*queue.length); }while(r===idx);
+      return r;
+    }
+    return idx + dir;
+  }
+  function next(){ play(nextIdx(1)); }
+  function prev(){ const c=curTrack(); if(!(c&&c.yt) && au.currentTime>3){ au.currentTime=0; } else play(nextIdx(-1)); }
+  function toggle(){
+    if(idx<0){ play(0); return; }
+    const c = curTrack();
+    if(c && c.yt){ ytToggle(); return; }
+    if(c && c.ym) return; // у плеера Яндекса своя кнопка play
+    au.paused ? au.play().catch(()=>{}) : au.pause();
+  }
+
+  const isYt = () => { const c=curTrack(); return !!(c && c.yt); };
+  au.addEventListener('play', ()=>{ if(isYt()) return; $('#pp').textContent='⏸'; markActive(); });
+  au.addEventListener('pause', ()=>{ if(isYt()) return; $('#pp').textContent='▶'; markActive(); });
+  au.addEventListener('loadedmetadata', ()=>{ $('#dur').textContent = fmt(au.duration); });
+  au.addEventListener('timeupdate', ()=>{
+    $('#cur').textContent = fmt(au.currentTime);
+    if(au.duration){ const s=$('#seek'); s.value = au.currentTime/au.duration*1000; setRange(s); }
+  });
+  au.addEventListener('ended', ()=>{
+    if(repeat===2){ au.currentTime=0; au.play(); }
+    else if(repeat===0 && !shuffle && idx===queue.length-1){ au.pause(); }
+    else next();
+  });
+  au.addEventListener('error', ()=>{ if(idx>=0 && au.src) { $('#na').textContent='Не удалось загрузить трек — пробую следующий…'; setTimeout(next,1200); } });
+
+  $('#seek').addEventListener('input', e=>{
+    setRange(e.target);
+    if(isYt()){ if(ytReady){ try{ ytPlayer.seekTo(e.target.value/1000*ytPlayer.getDuration(), true); }catch(_){} } return; }
+    if(au.duration) au.currentTime = e.target.value/1000*au.duration;
+  });
+  $('#vol').addEventListener('input', e=>{ au.volume = e.target.value/100; setRange(e.target); });
+  au.volume = .8; setRange($('#vol'));
+
+  $('#pp').onclick = toggle;
+  $('#next').onclick = next;
+  $('#prev').onclick = prev;
+  $('#shuf').onclick = e=>{ shuffle=!shuffle; e.currentTarget.classList.toggle('on',shuffle); };
+  $('#rep').onclick = e=>{
+    repeat=(repeat+1)%3;
+    e.currentTarget.classList.toggle('on',repeat>0);
+    e.currentTarget.textContent = repeat===2 ? '🔂' : '⟳';
+  };
+
+  $('#list').addEventListener('click', e=>{
+    const sg = e.target.closest('[data-sug]');
+    if(sg){
+      const s = sugs[+sg.dataset.sug];
+      window.open('https://www.youtube.com/results?search_query='+encodeURIComponent(s[1]+' '+s[0]), '_blank');
+      return;
+    }
+    const d = e.target.closest('[data-del]');
+    if(d){
+      e.stopPropagation();
+      const id = d.dataset.del;
+      if(window._curId===id){ ytStop(); showBox(null); au.pause(); au.removeAttribute('src'); window._curId=null; idx=-1; $('#nt').textContent='Ничего не играет'; $('#na').textContent='Выбери трек'; }
+      const wasYt = yts.some(t=>t.id===id);
+      mine = mine.filter(t=>t.id!==id); yts = yts.filter(t=>t.id!==id); saveYts();
+      if(!wasYt) dbDel(id);
+      render();
+      return;
+    }
+    const r = e.target.closest('.track');
+    if(!r) return;
+    const t = queue[+r.dataset.i];
+    if(t && t.id===window._curId){ toggle(); } else play(+r.dataset.i);
+  });
+  $('#q').addEventListener('input', ()=>{
+    const id = window._curId; render();
+    idx = queue.findIndex(t=>t.id===id);
+  });
+
+  // ---------- Добавление своей музыки ----------
+  $('#add').onclick = ()=> $('#file').click();
+  $('#file').addEventListener('change', e=>{
+    for(const f of e.target.files){
+      const name = f.name.replace(/\.[^.]+$/,'');
+      let artist='Моя музыка', title=name;
+      const m = name.match(/^(.+?)\s[-–—]\s(.+)$/);
+      if(m){ artist=m[1]; title=m[2]; }
+      const rec = { id:'my'+Date.now()+Math.random().toString(36).slice(2,6), title, artist, blob:f };
+      dbPut(rec);
+      mine.unshift(fromRec(rec));
+    }
+    e.target.value='';
+    const id = window._curId; render(); idx = queue.findIndex(t=>t.id===id);
+  });
+
+  // ---------- Клавиши и медиа-кнопки ----------
+  document.addEventListener('keydown', e=>{
+    if(e.target.tagName==='INPUT' && e.target.type==='search') return;
+    if(e.code==='Space'){ e.preventDefault(); toggle(); }
+    if(e.code==='ArrowRight' && e.shiftKey) next();
+    if(e.code==='ArrowLeft' && e.shiftKey) prev();
+  });
+  if('mediaSession' in navigator){
+    navigator.mediaSession.setActionHandler('play', toggle);
+    navigator.mediaSession.setActionHandler('pause', toggle);
+    navigator.mediaSession.setActionHandler('nexttrack', next);
+    navigator.mediaSession.setActionHandler('previoustrack', prev);
+  }
+
+  // ---------- YouTube ----------
+  function saveYts(){ try{ localStorage.setItem('flafy-yt', JSON.stringify(yts.map(t=>({id:t.id,title:t.title,artist:t.artist,yt:t.yt,ym:t.ym})))); }catch(e){} }
+  try{ yts = JSON.parse(localStorage.getItem('flafy-yt')||'[]'); }catch(e){ yts = []; }
+  // первый трек из Яндекс Музыки (добавлен по просьбе)
+  try{
+    if(!localStorage.getItem('flafy-seed1')){
+      if(!yts.some(t=>t.id==='ym157583490')) yts.unshift({id:'ym157583490',title:'Трек из Яндекс Музыки',artist:'Яндекс Музыка',ym:{a:'44668222',t:'157583490'},local:false});
+      localStorage.setItem('flafy-seed1','1'); saveYts();
+    }
+  }catch(e){ if(!yts.length) yts.push({id:'ym157583490',title:'Трек из Яндекс Музыки',artist:'Яндекс Музыка',ym:{a:'44668222',t:'157583490'},local:false}); }
+
+  function showBox(kind, ym){
+    const b=$('#ytbox'), y=$('#ytp'), m=$('#ymf');
+    b.classList.toggle('show', !!kind);
+    b.classList.toggle('ym', kind==='ym');
+    if(y) y.style.display = kind==='yt' ? 'block' : 'none';
+    m.style.display = kind==='ym' ? 'block' : 'none';
+    if(kind==='ym') m.src = 'https://music.yandex.ru/iframe/track/'+ym.t+'/'+ym.a;
+    else m.removeAttribute('src');
+  }
+
+  let ytPlayer=null, ytReady=false, ytPending=null, ytPlaying=false, ytTimer=null;
+  window.onYouTubeIframeAPIReady = ()=>{
+    if(ytPlayer) return;
+    ytPlayer = new YT.Player('ytp',{width:'100%',height:'100%',playerVars:{playsinline:1,rel:0},events:{
+      onReady:()=>{ ytReady=true; if(ytPending){ ytPlayer.loadVideoById(ytPending); ytPending=null; } },
+      onStateChange:e=>{
+        if(!isYt()) return;
+        ytPlaying = e.data===1;
+        $('#pp').textContent = (e.data===1||e.data===3) ? '⏸' : '▶';
+        markActive();
+        if(e.data===0){
+          if(repeat===2){ ytPlayer.seekTo(0); ytPlayer.playVideo(); }
+          else if(repeat===0 && !shuffle && idx===queue.length-1){ /* конец списка */ }
+          else next();
+        }
+      },
+      onError:()=>{ $('#na').textContent='Это видео нельзя встроить — пробую следующее…'; setTimeout(next,1500); }
+    }});
+  };
+  function loadYT(){
+    if(window.YT && YT.Player) return window.onYouTubeIframeAPIReady();
+    if(document.getElementById('yt-api')) return;
+    const s = document.createElement('script'); s.id='yt-api'; s.src='https://www.youtube.com/iframe_api'; document.head.appendChild(s);
+  }
+  function ytPlay(vid){
+    if(ytReady){ ytPlayer.loadVideoById(vid); }
+    else { ytPending = vid; if(!ytPlayer) loadYT(); }
+    clearInterval(ytTimer);
+    ytTimer = setInterval(()=>{
+      if(!ytReady) return;
+      try{
+        const d=ytPlayer.getDuration(), c=ytPlayer.getCurrentTime();
+        if(d){ $('#cur').textContent=fmt(c); $('#dur').textContent=fmt(d); const s=$('#seek'); s.value=c/d*1000; setRange(s); }
+      }catch(e){}
+    }, 500);
+  }
+  function ytStop(){ clearInterval(ytTimer); ytPending=null; ytPlaying=false; try{ if(ytReady) ytPlayer.stopVideo(); }catch(e){} }
+  function ytToggle(){ if(!ytReady) return; ytPlaying ? ytPlayer.pauseVideo() : ytPlayer.playVideo(); }
+
+  function ytId(u){ const m = u.match(/(?:youtu\.be\/|v=|\/embed\/|\/shorts\/)([\w-]{11})/); return m ? m[1] : null; }
+  $('#addyt').onclick = async ()=>{
+    const u = prompt('Вставь ссылку на YouTube или Яндекс Музыку:');
+    if(!u) return;
+    const my = u.match(/music\.yandex\.[a-z]+\/album\/(\d+)\/track\/(\d+)/);
+    if(my){
+      if(yts.some(t=>t.id==='ym'+my[2])) return;
+      const name = prompt('Как назвать трек в списке?', '') || 'Трек из Яндекс Музыки';
+      const art = prompt('Исполнитель (можно пропустить):', '') || 'Яндекс Музыка';
+      yts.unshift({id:'ym'+my[2], title:name, artist:art, ym:{a:my[1],t:my[2]}, local:false});
+      saveYts();
+      const cid = window._curId; render(); idx = queue.findIndex(t=>t.id===cid);
+      return;
+    }
+    const v = ytId(u.trim());
+    if(!v){ alert('Не нашёл видео в этой ссылке'); return; }
+    if(yts.some(t=>t.yt===v)) return;
+    let title='YouTube видео', artist='YouTube';
+    try{
+      const r = await fetch('https://noembed.com/embed?url='+encodeURIComponent('https://www.youtube.com/watch?v='+v));
+      const j = await r.json();
+      if(j.title){ title=j.title; artist=j.author_name||artist; }
+    }catch(e){}
+    yts.unshift({id:'yt'+v, title, artist, yt:v, local:false});
+    saveYts();
+    const id = window._curId; render(); idx = queue.findIndex(t=>t.id===id);
+  };
+
+  // ---------- Старт ----------
+  openDB().then(dbAll).then(recs=>{
+    mine = recs.sort((a,b)=>b.id.localeCompare(a.id)).map(fromRec);
+    render();
+  });
+})();
+</script>
+</body>
+</html>
